@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>พิมพ์โปสเตอร์ QR แจ้งยอดขาย</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1b2a4a; --ink-2: #44506b; --gold: #b08d57; --gold-soft: #f3ead9; --rule: #ddd6c6; --paper: #f1eee6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Sarabun', 'Leelawadee UI', Tahoma, sans-serif; }
+  .tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 20px; background: var(--ink); color: #fff; font-size: 16px; }
+  .tools b { font-size: 18px; margin-right: auto; }
+  .tools select, .tools button { font: inherit; padding: 8px 14px; border-radius: 10px; border: 0; }
+  .tools button { background: var(--gold); color: #1b2a4a; font-weight: 700; cursor: pointer; }
+  .tools label { display: flex; gap: 6px; align-items: center; }
+  .hint { max-width: 210mm; margin: 14px auto 0; font-size: 15px; color: var(--ink-2); padding: 0 10px; }
+  #pages { padding: 16px 0 40px; }
+
+  .page { width: 210mm; height: 297mm; margin: 0 auto 16px; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.12); display: flex; flex-direction: column; overflow: hidden; break-after: page; }
+  .top { background: var(--ink); color: #fff; padding: 12mm 14mm 9mm; border-bottom: 3mm solid var(--gold); }
+  .top small { display: block; font-size: 13pt; color: #c9d1e3; }
+  .top h1 { margin: 2mm 0 0; font-size: 40pt; line-height: 1.1; }
+  .body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 9mm 14mm 0; text-align: center; }
+  .grp { display: flex; align-items: center; gap: 6mm; width: 100%; text-align: left; margin-bottom: 7mm; }
+  .grp img { width: 34mm; height: 34mm; object-fit: cover; border-radius: 5mm; flex: none; }
+  .grp b { display: block; font-size: 22pt; line-height: 1.25; }
+  .grp span { font-size: 14pt; color: var(--ink-2); }
+  .qr { width: 122mm; height: 122mm; padding: 0; border: 1.2mm solid var(--ink); border-radius: 6mm; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .scan { margin: 6mm 0 0; font-size: 26pt; font-weight: 700; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; width: 100%; margin-top: 7mm; padding: 0; list-style: none; }
+  .steps li { background: var(--gold-soft); border-radius: 5mm; padding: 4mm 3mm; font-size: 14pt; line-height: 1.3; }
+  .steps li b { display: block; width: 11mm; height: 11mm; margin: 0 auto 2mm; border-radius: 50%; background: var(--ink); color: #fff; font-size: 16pt; line-height: 11mm; }
+  .foot { padding: 5mm 14mm 9mm; font-size: 11pt; color: var(--ink-2); text-align: center; word-break: break-all; }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .tools, .hint { display: none; }
+    #pages { padding: 0; }
+    .page { margin: 0; box-shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="tools">
+  <b>โปสเตอร์ QR แจ้งยอดขาย</b>
+  <label>สินค้า <select id="pf"><option value="">ทุกสินค้า</option></select></label>
+  <label>กลุ่ม <select id="gf"><option value="">ทุกกลุ่ม</option></select></label>
+  <label><input type="checkbox" id="gen"> แผ่นรวม (ไม่ระบุกลุ่ม)</label>
+  <button type="button" onclick="print()">พิมพ์</button>
+</div>
+<p class="hint" id="hint">กำลังโหลดรายชื่อกลุ่ม…</p>
+<div id="pages"></div>
+<script src="vendor/qrcode.js"></script>
+<script>
+(function () {
+  var GAS_URL = 'https://script.google.com/macros/s/AKfycbxjRr8tBoEA1FoNot--w6RJvjOyU5ZKQdW0nRDQP8EnX6He7s7EkZg2m90udo8ArDeO/exec';
+  var BASE = new URL('./', location.href).href;
+  var D = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function img(pid) { var n = String(pid || '').replace(/\D/g, ''); return n ? 'img/p' + ('0' + +n).slice(-2) + '.webp' : 'favicon.svg'; }
+  function qr(url) { var q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 4, margin: 12, scalable: true }); }
+  function page(url, title, sub, pid) {
+    return '<section class="page"><div class="top"><small>สินค้าอัตลักษณ์ จังหวัดหนองบัวลำภู · 12Plus+</small><h1>สแกนแจ้งยอดขาย</h1></div>'
+      + '<div class="body"><div class="grp"><img src="' + img(pid) + '" alt=""><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div>'
+      + '<div class="qr">' + qr(url) + '</div><p class="scan">ส่องกล้องมือถือที่ QR นี้</p>'
+      + '<ol class="steps"><li><b>1</b>เปิดกล้องมือถือ ส่องที่ QR</li><li><b>2</b>แตะลิงก์ที่ขึ้นมา</li><li><b>3</b>ตอบคำถามทีละข้อ แล้วกดส่ง</li></ol></div>'
+      + '<div class="foot">แจ้งทุกต้นเดือน (ยอดขายของเดือนที่แล้ว) · ' + esc(url) + '</div></section>';
+  }
+  function name(pid) { var p = D.products.filter(function (x) { return x.id === pid; })[0]; return p ? p.name : ''; }
+  function draw() {
+    var pf = document.getElementById('pf').value, gf = document.getElementById('gf').value;
+    var list = D.enterprises.filter(function (e) { return (!pf || e.product_id === pf) && (!gf || e.id === gf); })
+      .sort(function (a, b) { return a.product_id.localeCompare(b.product_id) || (a.district || '').localeCompare(b.district || '', 'th') || a.name.localeCompare(b.name, 'th'); });
+    var html = document.getElementById('gen').checked ? page(BASE, 'ทุกกลุ่ม ทุกสินค้า', 'สแกนแล้วเลือกสินค้าและชื่อกลุ่มของท่าน', '') : '';
+    html += list.map(function (e) { return page(BASE + '?g=' + e.id, e.name, name(e.product_id) + (e.district ? ' · อำเภอ' + e.district : ''), e.product_id); }).join('');
+    document.getElementById('pages').innerHTML = html;
+    var n = list.length + (document.getElementById('gen').checked ? 1 : 0);
+    document.getElementById('hint').textContent = (/^(localhost|127\.)/.test(location.hostname) ? '⚠ เปิดจากเครื่องตัวเอง QR จะใช้ไม่ได้ ให้เปิดหน้านี้จากเว็บจริงก่อนพิมพ์ · ' : '') + 'พร้อมพิมพ์ ' + n + ' แผ่น (A4 แผ่นละกลุ่ม) · ตั้งค่าเครื่องพิมพ์: ขนาด A4, ไม่มีขอบ หรือขอบ "ไม่มี", เปิด "กราฟิกพื้นหลัง"';
+  }
+  function fillGroups() {
+    var pf = document.getElementById('pf').value, gf = document.getElementById('gf');
+    gf.innerHTML = '<option value="">ทุกกลุ่ม</option>' + D.enterprises.filter(function (e) { return !pf || e.product_id === pf; })
+      .map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>'; }).join('');
+  }
+  fetch(GAS_URL).then(function (r) { return r.json(); }).then(function (b) {
+    if (!b.ok) throw new Error(b.error);
+    D = b.data;
+    document.getElementById('pf').innerHTML += D.products.map(function (p) {
+      var n = D.enterprises.filter(function (e) { return e.product_id === p.id; }).length;
+      return '<option value="' + esc(p.id) + '"' + (n ? '' : ' disabled') + '>' + esc(p.name) + ' (' + n + ' กลุ่ม)</option>';
+    }).join('');
+    fillGroups(); draw();
+    document.getElementById('pf').onchange = function () { fillGroups(); draw(); };
+    document.getElementById('gf').onchange = draw;
+    document.getElementById('gen').onchange = draw;
+  }).catch(function (e) { document.getElementById('hint').textContent = 'โหลดรายชื่อกลุ่มไม่สำเร็จ: ' + e.message + ' ลองรีเฟรชหน้า'; });
+})();
+</script>
+</body>
+</html>
