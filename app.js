@@ -97,7 +97,7 @@
   }
   function post(payload) {
     // text/plain ไม่ต้องผ่าน CORS preflight ซึ่ง Apps Script ตอบไม่ได้
-    return fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+    return fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ via: 'easy' }, payload)) })
       .then(function (r) { return r.json(); })
       .then(function (b) { if (!b.ok) throw new Error(b.error || 'บันทึกไม่สำเร็จ'); return b; });
   }
@@ -249,8 +249,13 @@
       + errBox() + bar('ถัดไป', { submit: true }) + '</form>';
   };
 
+  // เว็บนี้ทับได้เฉพาะรายงานที่ส่งจากเว็บนี้เอง รายงานที่เจ้าหน้าที่บันทึก/แก้แล้วจะถูกล็อก (ตรวจซ้ำที่ Apps Script)
+  function staffLocked(old) { return !!old && old.source !== 'easy'; }
+  var LOCKED_MSG = 'เจ้าหน้าที่บันทึกยอดขายเดือนนี้ไว้แล้ว แก้ผ่านเว็บนี้ไม่ได้ ถ้าตัวเลขไม่ถูกต้อง กรุณาติดต่อเจ้าหน้าที่';
+
   V.review = function () {
     var old = existingReport();
+    var lockedOld = staffLocked(old);
     var price = S.qty !== '' && S.money !== '' && +S.qty > 0 ? +S.money / +S.qty : null;
     function row(k, v, step) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd><button type="button" class="fix" data-fix="' + step + '">แก้</button></div>'; }
     return progress() + '<h1 class="q">ตรวจดูอีกครั้ง</h1><p class="lead">ถูกต้องแล้วกด "ส่งข้อมูล"</p><dl class="review">'
@@ -262,8 +267,9 @@
       + row('ผู้แจ้ง', esc(S.reporter), 'name')
       + '</dl>'
       + (price != null ? '<p class="note">เฉลี่ยราคา <b>' + fmt(Math.round(price * 100) / 100) + ' บาท</b> ต่อ' + esc(S.unit) + '</p>' : '')
-      + (old ? '<p class="note">' + esc(monthLabel()) + ' เคยแจ้ง' + esc(S.item) + 'ไว้แล้ว (' + (old.quantity ? fmt(old.quantity) + ' ' + esc(old.unit) : '') + (old.revenue ? ' ' + fmt(old.revenue) + ' บาท' : '') + ') ส่งครั้งนี้จะ<b>แทนที่ของเดิม</b></p>' : '')
-      + errBox() + bar(sending ? 'กำลังส่ง…' : 'ส่งข้อมูล', { disabled: sending });
+      + (lockedOld ? '<p class="err">' + esc(monthLabel()) + ' · ' + esc(S.item) + '<br>' + LOCKED_MSG + '<br>หรือกด "แก้" ที่เดือนหรือสินค้าเพื่อแจ้งรายการอื่น</p>' : '')
+      + (old && !lockedOld ? '<p class="note">' + esc(monthLabel()) + ' เคยแจ้ง' + esc(S.item) + 'ไว้แล้ว (' + (old.quantity ? fmt(old.quantity) + ' ' + esc(old.unit) : '') + (old.revenue ? ' ' + fmt(old.revenue) + ' บาท' : '') + ') ส่งครั้งนี้จะ<b>แทนที่ของเดิม</b></p>' : '')
+      + errBox() + bar(lockedOld ? 'ส่งไม่ได้' : sending ? 'กำลังส่ง…' : 'ส่งข้อมูล', { disabled: sending || lockedOld });
   };
 
   V.done = function () {
@@ -306,6 +312,7 @@
 
   function send() {
     if (sending) return;
+    if (staffLocked(existingReport())) { S.error = LOCKED_MSG; draw(); return; }
     sending = true; S.error = ''; draw();
     var job = Promise.resolve(S.gid);
     if (!S.gid && S.newGroup) {
@@ -329,7 +336,8 @@
       go('done', true);
     }).catch(function (err) {
       sending = false;
-      S.error = 'ส่งไม่สำเร็จ (' + (err && err.message || 'อินเทอร์เน็ตขัดข้อง') + ') ข้อมูลยังอยู่ กด "ส่งข้อมูล" อีกครั้ง';
+      S.error = err && err.message === 'PIN_REQUIRED' ? LOCKED_MSG
+        : 'ส่งไม่สำเร็จ (' + (err && err.message || 'อินเทอร์เน็ตขัดข้อง') + ') ข้อมูลยังอยู่ กด "ส่งข้อมูล" อีกครั้ง';
       draw();
     });
   }
