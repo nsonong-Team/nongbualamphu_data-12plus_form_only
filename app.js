@@ -35,7 +35,7 @@
     return {
       gid: '', fromQR: false, pid: '', newGroup: null,
       year: prev.y, month: prev.m, monthChosen: false, item: '', itemOther: false,
-      qty: '', unit: '', money: '', reporter: me.reporter || '', back: '', error: '',
+      qty: '', unit: '', money: '', forecast: '', noteTags: [], noteText: '', reporter: me.reporter || '', back: '', error: '',
     };
   }
 
@@ -120,12 +120,17 @@
   // หลังแก้ข้อมูลจากหน้าตรวจทาน กลับไปหน้าตรวจทานเลย
   function nextFrom(cur) {
     if (S.back === 'review' && cur !== 'review') { S.back = ''; return 'review'; }
-    var order = ['month', 'item', 'qty', 'money', 'name', 'review'];
+    var order = STEPS;
     return order[order.indexOf(cur) + 1];
   }
 
   /* ---------- หน้าจอ ---------- */
-  var STEPS = ['month', 'item', 'qty', 'money', 'name', 'review'];
+  var STEPS = ['month', 'item', 'qty', 'money', 'forecast', 'note', 'name', 'review'];
+  var NOTE_TAGS = ['ผลผลิตน้อยลง (ฝน แล้ง โรค)', 'ขายไม่ออก อยากได้ตลาดเพิ่ม', 'ราคาตก', 'ต้นทุนสูงขึ้น', 'อยากให้เจ้าหน้าที่ติดต่อกลับ'];
+  /** คำอธิบายสั้น ๆ ว่าข้อนี้ตอบอย่างไร */
+  function tip(t) { return '<p class="tip"><b>วิธีตอบ</b>' + t + '</p>'; }
+  function nextMonthLabel() { var m = S.month % 12 + 1, y = S.month === 12 ? S.year + 1 : S.year; return 'เดือน' + MONTHS[m - 1] + ' ' + y; }
+  function noteValue() { return S.noteTags.concat(S.noteText.trim() ? [S.noteText.trim()] : []).join(' · '); }
   function progress() {
     var i = STEPS.indexOf(screen);
     if (i < 0) return '';
@@ -202,7 +207,7 @@
           return '<button type="button" class="chip" data-ym="' + S.pickYear + '-' + (i + 1) + '" aria-pressed="' + on + '"' + (future ? ' disabled style="opacity:.35"' : '') + '>' + MONTHS_S[i] + '</button>';
         }).join('') + '</div>';
     }
-    return progress() + whoCard() + '<h1 class="q">แจ้งยอดขายของเดือนไหน</h1><p class="lead">ยอดขายทั้งเดือน</p><div class="list">'
+    return progress() + whoCard() + '<h1 class="q">แจ้งยอดขายของเดือนไหน</h1>' + tip('แตะเลือกเดือนที่จะแจ้ง ปกติแจ้งต้นเดือน เป็นยอดขายทั้งเดือนของ "เดือนที่แล้ว" ถ้าจะแจ้งเดือนเก่ากว่านั้น แตะ "เดือนอื่น"') + '<div class="list">'
       + opt(last.y, last.m, 'เดือนที่แล้ว') + opt(THIS_YEAR, THIS_MONTH, 'เดือนนี้')
       + (S.showAllMonths ? '' : '<button type="button" class="opt add" data-act="allmonths">เดือนอื่น</button>') + '</div>' + grid
       + errBox() + bar('ถัดไป');
@@ -215,7 +220,7 @@
       return '<button type="button" class="opt" data-item="' + esc(it) + '" aria-pressed="' + (S.item === it && !S.itemOther) + '"><span class="dot"></span><span>' + esc(it) + '</span></button>';
     }).join('');
     var other = S.itemOther || (S.item && !chosenInList);
-    return progress() + whoCard() + '<h1 class="q">ขายสินค้าอะไร</h1><p class="lead">เลือก 1 อย่าง ถ้าขายหลายอย่าง ส่งเสร็จแล้วแจ้งอย่างถัดไปได้</p>'
+    return progress() + whoCard() + '<h1 class="q">ขายสินค้าอะไร</h1>' + tip('แตะเลือกสินค้า 1 อย่าง ถ้าขายหลายอย่าง ให้แจ้งทีละอย่าง ส่งเสร็จแล้วกด "แจ้งสินค้าอื่น" ได้เลย ถ้าไม่มีในรายการ แตะ "อย่างอื่น" แล้วพิมพ์ชื่อ')
       + '<div class="list">' + html + '<button type="button" class="opt add" data-act="itemother" aria-pressed="' + !!other + '"><span class="dot"></span><span>อย่างอื่น (พิมพ์เอง)</span></button></div>'
       + (other ? '<label class="lbl" for="itx">ชื่อสินค้า</label><input id="itx" class="field" value="' + esc(chosenInList ? '' : S.item) + '" data-bind="item" placeholder="พิมพ์ชื่อสินค้า">' : '')
       + errBox() + bar('ถัดไป');
@@ -225,7 +230,7 @@
     var units = unitOptions();
     if (!S.unit) S.unit = units[0];
     if (units.indexOf(S.unit) < 0) units.push(S.unit);
-    return progress() + whoCard() + '<h1 class="q">' + esc(monthLabel()) + '<br>ขาย' + esc(S.item || 'สินค้า') + 'ได้เท่าไร</h1>'
+    return progress() + whoCard() + '<h1 class="q">' + esc(monthLabel()) + '<br>ขาย' + esc(S.item || 'สินค้า') + 'ได้เท่าไร</h1>' + tip('พิมพ์ตัวเลขจำนวนที่ขายได้ทั้งเดือน แล้วแตะเลือกหน่วยด้านล่าง เช่น 120 แล้วแตะ "กิโลกรัม" ถ้าจำไม่ได้ แตะ "ไม่ทราบจำนวน"')
       + '<label class="lbl" for="qty">จำนวนที่ขายได้</label><input id="qty" class="field num" inputmode="decimal" autocomplete="off" value="' + esc(S.qty) + '" data-bind="qty" placeholder="0">'
       + '<p class="echo" data-echo="qty">' + echoQty() + '</p>'
       + '<label class="lbl unitlbl">หน่วย</label><div class="chips">' + units.map(function (u) { return '<button type="button" class="chip" data-unit="' + esc(u) + '" aria-pressed="' + (S.unit === u) + '">' + esc(u) + '</button>'; }).join('') + '</div>'
@@ -235,7 +240,7 @@
   function echoQty() { return S.qty !== '' && !isNaN(+S.qty) ? '<b>' + fmt(S.qty) + '</b> ' + esc(S.unit) : ''; }
 
   V.money = function () {
-    return progress() + whoCard() + '<h1 class="q">' + esc(monthLabel()) + '<br>ขายได้เงินรวมกี่บาท</h1>'
+    return progress() + whoCard() + '<h1 class="q">' + esc(monthLabel()) + '<br>ขายได้เงินรวมกี่บาท</h1>' + tip('พิมพ์เงินที่ได้จากการขายทั้งเดือน เป็นบาท ไม่ต้องใส่จุลภาค เช่น 25000 ถ้าไม่ทราบ แตะ "ไม่ทราบ" (ต้องตอบข้อจำนวน หรือข้อเงิน อย่างน้อย 1 ข้อ)')
       + '<label class="lbl" for="money">เงินที่ได้ทั้งหมด (บาท)</label><input id="money" class="field num" inputmode="decimal" autocomplete="off" value="' + esc(S.money) + '" data-bind="money" placeholder="0">'
       + '<p class="echo" data-echo="money">' + echoMoney() + '</p>'
       + '<button type="button" class="btn btn-quiet" data-act="skipmoney">ไม่ทราบ ข้ามข้อนี้</button>'
@@ -243,8 +248,31 @@
   };
   function echoMoney() { return S.money !== '' && !isNaN(+S.money) ? '<b>' + fmt(S.money) + '</b> บาท' : ''; }
 
+  V.forecast = function () {
+    var same = S.qty !== '' && !isNaN(+S.qty);
+    return progress() + whoCard() + '<h1 class="q">' + esc(nextMonthLabel()) + '<br>คาดว่าจะมี' + esc(S.item || 'สินค้า') + 'ขายได้เท่าไร</h1>'
+      + tip('ประมาณเอาได้ ไม่ต้องตรงเป๊ะ เจ้าหน้าที่ใช้ช่วยหาตลาดและผู้ซื้อไว้ล่วงหน้า ถ้าคิดว่าใกล้เคียงเดือนนี้ แตะปุ่ม "ประมาณเท่าเดือนนี้" ถ้าไม่ทราบ แตะ "ไม่ทราบ"')
+      + (same ? '<button type="button" class="btn" data-act="sameasnow">ประมาณเท่าเดือนนี้ (' + fmt(S.qty) + ' ' + esc(S.unit) + ')</button>' : '')
+      + '<label class="lbl" for="fc">หรือพิมพ์จำนวนที่คาดไว้ (' + esc(S.unit || 'หน่วย') + ')</label><input id="fc" class="field num" inputmode="decimal" autocomplete="off" value="' + esc(S.forecast) + '" data-bind="forecast" placeholder="0">'
+      + '<p class="echo" data-echo="forecast">' + echoForecast() + '</p>'
+      + '<button type="button" class="btn btn-quiet" data-act="skipforecast">ไม่ทราบ ข้ามข้อนี้</button>'
+      + errBox() + bar('ถัดไป');
+  };
+  function echoForecast() { return S.forecast !== '' && !isNaN(+S.forecast) ? '<b>' + fmt(S.forecast) + '</b> ' + esc(S.unit) : ''; }
+
+  V.note = function () {
+    return progress() + whoCard() + '<h1 class="q">มีอะไรอยากบอกเจ้าหน้าที่ไหม</h1>'
+      + tip('แตะเรื่องที่ตรงกับกลุ่มของท่าน เลือกได้หลายข้อ หรือพิมพ์เพิ่มเองด้านล่าง ถ้าไม่มี แตะ "ไม่มี ข้ามข้อนี้"')
+      + '<div class="list">' + NOTE_TAGS.map(function (t) {
+        return '<button type="button" class="opt" data-tag="' + esc(t) + '" aria-pressed="' + (S.noteTags.indexOf(t) >= 0) + '"><span class="dot"></span><span>' + esc(t) + '</span></button>';
+      }).join('') + '</div>'
+      + '<label class="lbl" for="nt">เรื่องอื่น ๆ (พิมพ์เอง ไม่บังคับ)</label><textarea id="nt" class="field area" data-bind="noteText" rows="3" placeholder="เช่น เดือนนี้มีออเดอร์จากร้านในเมือง">' + esc(S.noteText) + '</textarea>'
+      + '<button type="button" class="btn btn-quiet" data-act="skipnote">ไม่มี ข้ามข้อนี้</button>'
+      + errBox() + bar('ถัดไป');
+  };
+
   V.name = function () {
-    return progress() + '<form data-form="name"><h1 class="q">ชื่อผู้แจ้งข้อมูล</h1><p class="lead">เครื่องนี้จะจำชื่อไว้ให้ครั้งหน้า</p>'
+    return progress() + '<form data-form="name"><h1 class="q">ชื่อผู้แจ้งข้อมูล</h1>' + tip('พิมพ์ชื่อ-นามสกุลของคนที่แจ้ง เจ้าหน้าที่จะได้ติดต่อกลับถูกคน มือถือเครื่องนี้จะจำชื่อไว้ ครั้งหน้าไม่ต้องพิมพ์ใหม่')
       + '<label class="lbl" for="nm">ชื่อ - นามสกุล</label><input id="nm" class="field" value="' + esc(S.reporter) + '" data-bind="reporter" autocomplete="name" placeholder="เช่น สมศรี ใจดี">'
       + errBox() + bar('ถัดไป', { submit: true }) + '</form>';
   };
@@ -264,6 +292,8 @@
       + row('สินค้า', esc(S.item || '-'), 'item')
       + row('ขายได้', S.qty === '' ? 'ไม่ทราบ' : fmt(S.qty) + ' ' + esc(S.unit), 'qty')
       + row('ได้เงิน', S.money === '' ? 'ไม่ทราบ' : fmt(S.money) + ' บาท', 'money')
+      + row('คาดว่าเดือนหน้า', S.forecast === '' ? 'ไม่ทราบ' : fmt(S.forecast) + ' ' + esc(S.unit), 'forecast')
+      + row('ถึงเจ้าหน้าที่', noteValue() ? esc(noteValue()) : 'ไม่มี', 'note')
       + row('ผู้แจ้ง', esc(S.reporter), 'name')
       + '</dl>'
       + (price != null ? '<p class="note">เฉลี่ยราคา <b>' + fmt(Math.round(price * 100) / 100) + ' บาท</b> ต่อ' + esc(S.unit) + '</p>' : '')
@@ -300,6 +330,7 @@
     if (cur === 'item' && !S.item.trim()) return 'เลือกหรือพิมพ์ชื่อสินค้าก่อน';
     if (cur === 'qty') { if (!validNum(S.qty)) return 'กรอกเป็นตัวเลขเท่านั้น'; if (S.qty !== '' && !S.unit) return 'เลือกหน่วยก่อน'; }
     if (cur === 'money') { if (!validNum(S.money)) return 'กรอกเป็นตัวเลขเท่านั้น'; if (S.money === '' && S.qty === '') return 'ต้องตอบอย่างน้อย 1 ข้อ: จำนวนที่ขาย หรือ เงินที่ได้'; }
+    if (cur === 'forecast' && !validNum(S.forecast)) return 'กรอกเป็นตัวเลขเท่านั้น';
     if (cur === 'name' && !S.reporter.trim()) return 'พิมพ์ชื่อผู้แจ้งก่อน';
     return '';
   }
@@ -323,7 +354,7 @@
       var old = existingReport();
       var rec = {
         enterprise_id: gid, product_id: S.pid, period: 'monthly', year: String(S.year), month: String(S.month), item: S.item.trim(),
-        quantity: S.qty, unit: S.qty === '' ? '' : S.unit, revenue: S.money, forecast_next: '', note: 'แจ้งผ่านเว็บแจ้งยอดขาย', reporter: S.reporter.trim(),
+        quantity: S.qty, unit: S.qty === '' && S.forecast === '' ? '' : S.unit, revenue: S.money, forecast_next: S.forecast, note: noteValue(), reporter: S.reporter.trim(),
       };
       if (old) rec.id = old.id;
       return post({ action: 'upsert', table: 'reports', record: rec });
@@ -357,6 +388,10 @@
     if (a === 'allmonths') { S.showAllMonths = true; S.pickYear = S.year; return draw(); }
     if (a === 'itemother') { S.itemOther = true; if (itemOptions().indexOf(S.item) >= 0) S.item = ''; draw(); var i = document.getElementById('itx'); if (i) i.focus(); return; }
     if (a === 'skipqty') { S.qty = ''; return go(nextFrom('qty')); }
+    if (a === 'sameasnow') { S.forecast = S.qty; return go(nextFrom('forecast')); }
+    if (a === 'skipforecast') { S.forecast = ''; return go(nextFrom('forecast')); }
+    if (a === 'skipnote') { S.noteTags = []; S.noteText = ''; return go(nextFrom('note')); }
+    if (t.dataset.tag) { var i2 = S.noteTags.indexOf(t.dataset.tag); if (i2 >= 0) S.noteTags.splice(i2, 1); else S.noteTags.push(t.dataset.tag); t.setAttribute('aria-pressed', i2 < 0); return; }
     if (a === 'skipmoney') { S.money = ''; var e = check('money'); if (e) { S.error = e; return draw(); } return go(nextFrom('money')); }
     if (a === 'another') { var keep = { gid: S.gid, pid: S.pid, year: S.year, month: S.month, reporter: S.reporter }; S = blankState(); Object.assign(S, keep, { monthChosen: true }); stack = []; return go('item', true); }
     if (a === 'finish') { S = blankState(); stack = []; return go('home', true); }
@@ -375,12 +410,12 @@
     var el = ev.target, k = el.getAttribute('data-bind');
     if (el.name === 'name' && S.newGroup) { S.newGroup.name = el.value; return; }
     if (!k) return;
-    if (k === 'qty' || k === 'money') {
+    if (k === 'qty' || k === 'money' || k === 'forecast') {
       var v = cleanNum(el.value);
       if (v !== el.value) el.value = v;
       S[k] = v;
       var echo = app.querySelector('[data-echo="' + k + '"]');
-      if (echo) echo.innerHTML = k === 'qty' ? echoQty() : echoMoney();
+      if (echo) echo.innerHTML = k === 'qty' ? echoQty() : k === 'forecast' ? echoForecast() : echoMoney();
     } else S[k] = el.value;
   });
 
