@@ -27,6 +27,16 @@ img { max-width: 100%; display: block; }
 .mast { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--ink); color: #fff; border-bottom: 3px solid var(--gold); }
 .mast-mark { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #24365c; color: #dcc08a; font-weight: 700; font-size: 18px; }
 .mast-text { font-weight: 700; font-size: 1.1rem; line-height: 1.25; }
+.mast-link { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #3a4d75; background: #24365c; color: #fff; font-weight: 600; font-size: .95rem; text-decoration: none; }
+.mast-link:hover { background: #2d4270; }
+.mast-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.mast-link svg { color: #dcc08a; }
+.mast-text { min-width: 0; }
+@media (max-width: 400px) {
+  .mast { gap: 10px; padding: 10px 12px; }
+  .mast-mark { width: 38px; height: 38px; font-size: 16px; }
+  .mast-link { flex-direction: column; gap: 0; padding: 4px 10px; font-size: .78rem; line-height: 1.2; }
+}
 .mast-text small { display: block; font-weight: 400; font-size: .8rem; color: #c9d1e3; }
 
 main { max-width: 560px; margin: 0 auto; padding: 20px 18px 140px; outline: none; }
