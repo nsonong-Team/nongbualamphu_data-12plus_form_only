@@ -251,7 +251,7 @@
   V.forecast = function () {
     var called = 'เดือนถัดไป (' + MONTHS[S.month % 12] + ')'; // บอกชื่อเดือนคู่กัน เผื่อจำไม่ได้ว่าถัดไปคือเดือนอะไร
     return progress() + whoCard() + '<h1 class="q">คาดการณ์เดือนถัดไป<br>' + esc(nextMonthLabel()) + ' จะขาย' + esc(S.item || 'สินค้า') + 'ได้เท่าไร</h1>'
-      + tip('ข้อนี้<strong>ไม่ใช่ยอดที่ขายไปแล้ว</strong> ให้ลองคาดว่า' + called + ' จะขายได้ประมาณเท่าไร ตอบคร่าว ๆ ได้ ถ้าไม่ทราบ ไม่ต้องใส่ กด "ถัดไป" ได้เลย')
+      + tip('ข้อนี้<strong>ไม่ใช่ยอดที่ขายไปแล้ว</strong> ให้ลองคาดว่า' + called + ' จะขายได้ประมาณเท่าไร ตอบคร่าว ๆ ได้ ถ้าไม่ทราบ กด "ไม่ทราบ ข้ามข้อนี้" ได้เลย')
       + '<label class="lbl" for="fc">จำนวนที่คาดว่า' + called + ' จะขายได้ (' + esc(S.unit || 'หน่วย') + ')</label><input id="fc" class="field num" inputmode="decimal" autocomplete="off" value="' + esc(S.forecast) + '" data-bind="forecast" placeholder="0">'
       + '<p class="echo" data-echo="forecast">' + echoForecast() + '</p>'
       + '<button type="button" class="btn btn-quiet" data-act="skipforecast">ไม่ทราบ ข้ามข้อนี้</button>'
