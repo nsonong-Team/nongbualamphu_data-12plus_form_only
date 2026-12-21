@@ -747,7 +747,12 @@
     var gid = new URLSearchParams(location.search).get('g');
     var g = gid && group(gid.trim().toUpperCase());
     if (g) { S.gid = g.id; S.pid = g.product_id; S.fromQR = true; go('hello', true); }
-    else go('home', true);
+    else {
+      go('home', true);
+      // QR แยกสินค้า (?p=P01): เปิดรายชื่อกลุ่มของสินค้านั้นเลย ปุ่มย้อนกลับยังไปหน้าเลือกสินค้าได้
+      var pid = String(new URLSearchParams(location.search).get('p') || '').trim().toUpperCase();
+      if (product(pid)) { S.pid = pid; go('group'); }
+    }
   }
   var cached = loadCache();
   var fresh = fetchAll();
