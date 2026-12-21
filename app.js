@@ -19,11 +19,6 @@
   };
   var MORE_UNITS = ['กิโลกรัม', 'ตัน', 'ถุง', 'ชิ้น', 'ตัว', 'ผืน', 'ขวด', 'กล่อง', 'แพ็ค', 'ต้น', 'ลิตร', 'ใบ'];
 
-  // ตัวเลือกช่องทางขาย ต้องตรงกับระบบหลัก (src/lib/enterprise.js) และ EASY_CHANNELS ใน apps-script/Code.gs
-  var ONLINE = ['Facebook', 'LINE / LINE OA', 'TikTok / TikTok Shop', 'Shopee', 'Lazada', 'เว็บไซต์ของกลุ่ม'];
-  var OFFLINE = ['หน้าร้านของกลุ่ม/ผู้ประกอบการ', 'ตลาดชุมชน / ตลาดท้องถิ่น', 'ร้านค้าปลีก / ร้านค้าส่ง', 'ศูนย์จำหน่ายสินค้า OTOP',
-    'งานแสดงสินค้า / งานประจำจังหวัด', 'ห้างสรรพสินค้า / ซูเปอร์มาร์เก็ต', 'จำหน่ายผ่านตัวแทน'];
-
   var app = document.getElementById('app');
   var now = new Date();
   var THIS_YEAR = now.getFullYear() + 543, THIS_MONTH = now.getMonth() + 1;
@@ -41,7 +36,7 @@
     return {
       gid: '', fromQR: false, pid: '', newGroup: null,
       year: prev.y, month: prev.m, monthChosen: false, item: '', itemOther: false,
-      qty: '', unit: '', money: '', forecast: '', noteTags: [], noteText: '', phone: '', channels: [], produced: '', bags: null, bagsFor: '', moneyFromBags: false, cost: null, needPhone: false, needChannels: false, askedFor: '', reporter: me.reporter || '', back: '', error: '',
+      qty: '', unit: '', money: '', forecast: '', noteTags: [], noteText: '', phone: me.phone || '', produced: '', bags: null, bagsFor: '', moneyFromBags: false, cost: null, needPhone: false, askedFor: '', reporter: me.reporter || '', back: '', error: '',
     };
   }
 
@@ -98,15 +93,10 @@
     var filled = function (k) { return String(g[k] || '').trim() !== ''; };
     S.askedFor = key;
     S.needPhone = !filled('phone');
-    S.needChannels = !['online_channels', 'offline_channels', 'online_channel', 'online_link', 'sales_place'].some(filled);
-    S.phone = ''; S.channels = [];
   }
-  function pickedChannels(list) { return list.filter(function (c) { return S.channels.indexOf(c) >= 0; }).join(' | '); }
   function groupInfo() {
     var o = {};
     if (S.needPhone && S.phone) o.phone = S.phone;
-    if (S.needChannels && pickedChannels(ONLINE)) o.online_channels = pickedChannels(ONLINE);
-    if (S.needChannels && pickedChannels(OFFLINE)) o.offline_channels = pickedChannels(OFFLINE);
     return o;
   }
 
@@ -152,8 +142,8 @@
   }
 
   /* ---------- หน้าจอ ---------- */
-  var STEPS = ['name', 'phone', 'month', 'item', 'qty', 'produced', 'money', 'forecast', 'note', 'channels', 'review'];
-  function steps() { return STEPS.filter(function (s) { return (s !== 'channels' || S.needChannels) && (s !== 'phone' || S.needPhone); }); }
+  var STEPS = ['name', 'phone', 'month', 'item', 'qty', 'produced', 'money', 'forecast', 'note', 'review'];
+  function steps() { return STEPS; }
   var NOTE_TAGS = ['ผลผลิตน้อยลง (ฝน แล้ง โรค)', 'ขายไม่ออก / ขาดช่องทางการจำหน่าย', 'ราคาตก', 'ต้นทุนการผลิตสูง', 'อยากให้เจ้าหน้าที่ติดต่อกลับ'];
   /** คำอธิบายสั้น ๆ ว่าข้อนี้ตอบอย่างไร */
   function tip(t) { return '<p class="tip"><b>วิธีตอบ</b>' + t + '</p>'; }
@@ -513,20 +503,6 @@
       + errBox() + bar('ถัดไป');
   };
 
-  V.channels = function () {
-    function list(title, options) {
-      return '<h2 class="q2">' + title + '</h2><div class="list">' + options.map(function (c) {
-        return '<button type="button" class="opt multi" data-channel="' + esc(c) + '" aria-pressed="' + (S.channels.indexOf(c) >= 0) + '"><span class="dot"></span><span>' + esc(c) + '</span></button>';
-      }).join('') + '</div>';
-    }
-    return progress() + whoCard() + '<h1 class="q">กลุ่มของท่านขายสินค้าที่ไหนบ้าง</h1>'
-      + tip('แตะช่องสี่เหลี่ยมหน้าร้าน ตลาด หรือช่องทางออนไลน์ที่กลุ่มของท่านใช้ขายสินค้า ถ้าไม่ทราบ แตะ "ไม่ทราบ ข้ามข้อนี้"')
-      + '<p class="lead"><strong>เลือกได้หลายข้อ</strong></p>'
-      + list('ขายที่ร้านหรือตลาด', OFFLINE) + list('ขายทางออนไลน์', ONLINE)
-      + '<button type="button" class="btn btn-quiet" data-act="skipchannels">ไม่ทราบ ข้ามข้อนี้</button>'
-      + errBox() + bar('ถัดไป');
-  };
-
   V.phone = function () {
     return progress() + whoCard() + '<h1 class="q">เบอร์โทรติดต่อของกลุ่ม</h1>'
       + tip('พิมพ์เบอร์ที่เจ้าหน้าที่ติดต่อกลับได้ เบอร์นี้จะอยู่ในระบบข้อมูลของจังหวัด ซึ่งคนอื่นเปิดดูได้ ถ้าไม่ต้องการให้ แตะ "ไม่ให้เบอร์ ข้ามข้อนี้"')
@@ -553,7 +529,7 @@
     return progress() + '<h1 class="q">ตรวจดูอีกครั้ง</h1><p class="lead">ถูกต้องแล้วกด "ส่งข้อมูล"</p><dl class="review">'
       + '<div><dt>กลุ่ม</dt><dd>' + esc(groupName()) + '</dd></div>'
       + row('ผู้แจ้ง', esc(S.reporter), 'name')
-      + (S.needPhone ? row('เบอร์โทร', S.phone ? esc(S.phone) : 'ไม่ให้', 'phone') : '')
+      + row('เบอร์โทร', S.phone ? esc(S.phone) : 'ไม่ให้', 'phone')
       + row('เดือน', esc(MONTHS[S.month - 1] + ' ' + S.year), 'month')
       + row('สินค้า', esc(S.item || '-'), 'item')
       + row('ขายได้', S.qty === '' ? 'ไม่ทราบ' : fmt(S.qty) + ' ' + esc(S.unit) + (bagNote() ? '<br><small>' + esc(bagNote()) + '</small>' : ''), 'qty')
@@ -561,7 +537,6 @@
       + row('ได้เงิน', S.money === '' ? 'ไม่ทราบ' : fmt(S.money) + ' บาท', 'money')
       + row('คาดการณ์ ' + MONTHS_S[S.month % 12], S.forecast === '' ? 'ไม่ทราบ' : fmt(S.forecast) + ' ' + esc(S.unit), 'forecast')
       + row('ถึงเจ้าหน้าที่', noteValue() ? esc(noteValue()) : 'ไม่มี', 'note')
-      + (S.needChannels ? row('ช่องทางขาย', S.channels.length ? esc(S.channels.join(', ')) : 'ไม่ได้เลือก', 'channels') : '')
 
       + '</dl>'
       + (price != null ? '<p class="note">เฉลี่ยราคา <b>' + fmt(Math.round(price * 100) / 100) + ' บาท</b> ต่อ' + esc(S.unit) + '</p>' : '')
@@ -620,26 +595,22 @@
     if (staffLocked(existingReport())) { S.error = LOCKED_MSG; draw(); return; }
     sending = true; S.error = ''; draw();
     var job = Promise.resolve(S.gid);
-    var info = groupInfo(), unsaved = [];   // unsaved = ข้อมูลกลุ่มที่บันทึกลงกลุ่มไม่สำเร็จ
+    var info = groupInfo();   // เบอร์ที่จะเติมให้กลุ่มที่ยังไม่มีเบอร์
     if (!S.gid && S.newGroup) {
-      job = post({ action: 'upsert', table: 'enterprises', record: { product_id: S.pid, name: S.newGroup.name.trim(), district: S.newGroup.district, updated_by: 'เว็บแจ้งยอดขาย (ผู้ประกอบการเพิ่มเอง)', reporter_name: S.reporter.trim(), phone: info.phone || '', online_channels: info.online_channels || '', offline_channels: info.offline_channels || '' } })
+      job = post({ action: 'upsert', table: 'enterprises', record: { product_id: S.pid, name: S.newGroup.name.trim(), district: S.newGroup.district, updated_by: 'เว็บแจ้งยอดขาย (ผู้ประกอบการเพิ่มเอง)', reporter_name: S.reporter.trim(), phone: info.phone || '' } })
         .then(function (b) { D.enterprises.push(b.record); mineGroups.push(b.record); S.gid = b.record.id; S.askedFor = S.gid; S.newGroup = null; return S.gid; });
     } else if (Object.keys(info).length) {
       // เติมเฉพาะช่องที่ยังว่างของกลุ่มเดิม ถ้าไม่สำเร็จ (เช่น Apps Script ยังไม่ได้ Deploy ใหม่) ยอดขายต้องส่งได้ตามปกติ
       job = post({ action: 'easyFillGroup', record: Object.assign({ id: S.gid }, info) })
         .then(function () { var g = group(S.gid); if (g) Object.assign(g, info); })
-        .catch(function () {
-          if (info.phone) unsaved.push('เบอร์ติดต่อ: ' + info.phone);
-          var ch = [info.offline_channels, info.online_channels].filter(Boolean).join(' | ');
-          if (ch) unsaved.push('ช่องทางขาย: ' + ch.split(' | ').join(', '));
-        })
+        .catch(function () { /* เบอร์ยังอยู่ในหมายเหตุของรายงาน */ })
         .then(function () { return S.gid; });
     }
     job.then(function (gid) {
       var old = existingReport();
       var rec = {
         enterprise_id: gid, product_id: S.pid, period: 'monthly', year: String(S.year), month: String(S.month), item: S.item.trim(),
-        quantity: S.qty, unit: S.qty === '' && S.forecast === '' && S.produced === '' ? '' : S.unit, produced: S.produced, revenue: S.money, forecast_next: S.forecast, note: [noteValue(), bagNote()].concat(unsaved).filter(Boolean).join(' · '), reporter: S.reporter.trim(),
+        quantity: S.qty, unit: S.qty === '' && S.forecast === '' && S.produced === '' ? '' : S.unit, produced: S.produced, revenue: S.money, forecast_next: S.forecast, note: [noteValue(), bagNote(), S.phone ? 'เบอร์ผู้แจ้ง: ' + S.phone : ''].filter(Boolean).join(' · '), reporter: S.reporter.trim(),
       };
       if (old) rec.id = old.id;
       return post({ action: 'upsert', table: 'reports', record: rec }).then(function (b) {
@@ -652,7 +623,7 @@
       mine.push(b.record);
       D.reports = (D.reports || []).filter(function (r) { return r.id !== b.record.id; }).concat([b.record]);
       storeCache(D);
-      saveMe({ gid: S.gid, reporter: S.reporter.trim() });
+      saveMe({ gid: S.gid, reporter: S.reporter.trim(), phone: S.phone });
       if (usedBags().length) {
         var bags = readBags();
         bags[bagKey()] = S.bags.filter(function (x) { return +x.kg > 0; }).map(function (x) { return { kg: x.kg, price: x.price }; });
@@ -677,7 +648,7 @@
     if (a === 'next') return advance();
     if (a === 'back') return back();
     if (a === 'start') { askGroupInfo(); return go(steps()[0]); }
-    if (a === 'notme') { S.gid = ''; S.pid = ''; S.fromQR = false; return go('home'); }
+    if (a === 'notme') { if (!S.fromQR) return back(); S.gid = ''; S.pid = ''; S.fromQR = false; return go('home'); }
     if (a === 'resume') { var me = readMe(), g = group(me.gid); S.gid = g.id; S.pid = g.product_id; askGroupInfo(); return go(steps()[0]); }
     if (a === 'newgroup') { S.newGroup = S.newGroup || { name: '', district: '' }; return go('newgroup'); }
     if (a === 'allmonths') { S.showAllMonths = true; S.pickYear = S.year; return draw(); }
@@ -700,16 +671,14 @@
     }
     if (a === 'skipforecast') { S.forecast = ''; return go(nextFrom('forecast')); }
     if (a === 'skipnote') { S.noteTags = []; S.noteText = ''; return go(nextFrom('note')); }
-    if (a === 'skipchannels') { S.channels = []; return go(nextFrom('channels')); }
     if (a === 'skipphone') { S.phone = ''; return go(nextFrom('phone')); }
-    if (t.dataset.channel) { var i3 = S.channels.indexOf(t.dataset.channel); if (i3 >= 0) S.channels.splice(i3, 1); else S.channels.push(t.dataset.channel); t.setAttribute('aria-pressed', i3 < 0); return; }
     if (t.dataset.tag) { var i2 = S.noteTags.indexOf(t.dataset.tag); if (i2 >= 0) S.noteTags.splice(i2, 1); else S.noteTags.push(t.dataset.tag); t.setAttribute('aria-pressed', i2 < 0); return; }
     if (a === 'skipmoney') { S.money = ''; var e = check('money'); if (e) { S.error = e; return draw(); } return go(nextFrom('money')); }
-    if (a === 'another') { var keep = { gid: S.gid, pid: S.pid, year: S.year, month: S.month, reporter: S.reporter }; S = blankState(); Object.assign(S, keep, { monthChosen: true, askedFor: keep.gid }); stack = []; return go('item', true); }
+    if (a === 'another') { var keep = { gid: S.gid, pid: S.pid, year: S.year, month: S.month, reporter: S.reporter, phone: S.phone }; S = blankState(); Object.assign(S, keep, { monthChosen: true, askedFor: keep.gid }); stack = []; return go('item', true); }
     if (a === 'finish') { S = blankState(); stack = []; return go('home', true); }
     if (a === 'reload') return location.reload();
     if (t.dataset.pid) { S.pid = t.dataset.pid; S.gid = ''; S.newGroup = null; return go('group'); }
-    if (t.dataset.gid) { S.gid = t.dataset.gid; S.newGroup = null; askGroupInfo(); return go(steps()[0]); }
+    if (t.dataset.gid) { S.gid = t.dataset.gid; S.newGroup = null; return go('hello'); }
     if (t.dataset.ym) { var p = t.dataset.ym.split('-'); S.year = +p[0]; S.month = +p[1]; S.monthChosen = true; S.error = ''; draw(); return; }
     if (t.dataset.year) { S.pickYear = +t.dataset.year; return draw(); }
     if (t.dataset.item != null) { S.item = t.dataset.item; S.itemOther = false; S.error = ''; return draw(); }
@@ -761,6 +730,7 @@
       if (!ng.district) { S.error = 'เลือกอำเภอก่อน'; return draw(); }
       var same = (D.enterprises || []).filter(function (e) { return e.product_id === S.pid && e.name.trim() === ng.name.trim(); })[0];
       if (same) { S.gid = same.id; S.newGroup = null; }
+      if (!S.newGroup) return go('hello');   // ชื่อซ้ำกับกลุ่มที่มีอยู่
       askGroupInfo();
       return go(steps()[0]);
     }
