@@ -401,7 +401,7 @@
         var at = ' data-cost="' + part + '" data-i="' + i + '"';
         var head = r.custom ? '<input class="field" aria-label="ชื่อรายการอื่น" value="' + esc(r.label) + '"' + at + ' data-field="label" placeholder="ชื่อรายการ">'
           : '<button type="button" class="opt multi" data-ctick="' + part + ':' + i + '" aria-pressed="' + r.on + '"><span class="dot"></span><span>' + esc(r.label) + '</span></button>';
-        return '<div>' + head + (r.on ? '<input class="field" inputmode="decimal" autocomplete="off" aria-label="จำนวนเงิน (บาท) ' + esc(r.label) + '" value="' + esc(r.amount) + '"' + at + ' data-field="amount" placeholder="จำนวนเงิน (บาท)">' : '') + '</div>';
+        return '<div class="cost-row">' + head + (r.on ? '<input class="field" inputmode="decimal" autocomplete="off" aria-label="จำนวนเงิน (บาท) ' + esc(r.label) + '" value="' + esc(r.amount) + '"' + at + ' data-field="amount" placeholder="จำนวนเงิน (บาท)">' : '') + '</div>';
       }).join('') + '<button type="button" class="opt add" data-act="costadd" data-part="' + part + '">+ รายการอื่น</button></div>'
       + '<p class="echo" data-echo="cost">รวม <b>' + fmt(costSum(part)) + '</b> บาท</p>'
       + errBox() + bar('ถัดไป');

@@ -97,6 +97,8 @@ h1.q { font-size: 1.6rem; line-height: 1.35; margin: 0 0 6px; }
 .opt[aria-pressed="true"] .dot { border-color: var(--ink); background: var(--ink); }
 .opt[aria-pressed="true"] .dot::after { content: ''; width: 10px; height: 16px; border: solid #fff; border-width: 0 4px 4px 0; transform: translateY(-2px) rotate(45deg); }
 .opt.multi .dot { border-radius: 6px; } /* เลือกได้หลายข้อ: ช่องติ๊กสี่เหลี่ยม (วงกลม = เลือกได้ข้อเดียว) */
+.cost-row { display: grid; gap: 10px; }
+.cost-row + .cost-row { margin-top: 8px; } /* แยกรายการให้ห่างกว่าช่องในรายการเดียวกัน */
 .opt.add { border-style: dashed; color: var(--ink-2); }
 
 .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
