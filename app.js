@@ -249,11 +249,10 @@
   function echoMoney() { return S.money !== '' && !isNaN(+S.money) ? '<b>' + fmt(S.money) + '</b> บาท' : ''; }
 
   V.forecast = function () {
-    var same = S.qty !== '' && !isNaN(+S.qty);
-    return progress() + whoCard() + '<h1 class="q">' + esc(nextMonthLabel()) + '<br>คาดว่าจะมี' + esc(S.item || 'สินค้า') + 'ขายได้เท่าไร</h1>'
-      + tip('ประมาณเอาได้ ไม่ต้องตรงเป๊ะ เจ้าหน้าที่ใช้ช่วยหาตลาดและผู้ซื้อไว้ล่วงหน้า ถ้าคิดว่าใกล้เคียงเดือนนี้ แตะปุ่ม "ประมาณเท่าเดือนนี้" ถ้าไม่ทราบ แตะ "ไม่ทราบ"')
-      + (same ? '<button type="button" class="btn" data-act="sameasnow">ประมาณเท่าเดือนนี้ (' + fmt(S.qty) + ' ' + esc(S.unit) + ')</button>' : '')
-      + '<label class="lbl" for="fc">หรือพิมพ์จำนวนที่คาดไว้ (' + esc(S.unit || 'หน่วย') + ')</label><input id="fc" class="field num" inputmode="decimal" autocomplete="off" value="' + esc(S.forecast) + '" data-bind="forecast" placeholder="0">'
+    var next = 'เดือน' + MONTHS[S.month % 12];      // เดือนที่ให้คาดการณ์
+    return progress() + whoCard() + '<h1 class="q">คาดการณ์เดือนถัดไป<br>' + esc(nextMonthLabel()) + ' จะขาย' + esc(S.item || 'สินค้า') + 'ได้เท่าไร</h1>'
+      + tip('ข้อนี้<strong>ไม่ใช่ยอดที่ขายไปแล้ว</strong> ให้ลองคาดว่า' + next + 'จะขายได้ประมาณเท่าไร ตอบคร่าว ๆ ได้ ถ้าไม่ทราบ ไม่ต้องใส่ กด "ถัดไป" ได้เลย')
+      + '<label class="lbl" for="fc">จำนวนที่คาดว่า' + next + 'จะขายได้ (' + esc(S.unit || 'หน่วย') + ')</label><input id="fc" class="field num" inputmode="decimal" autocomplete="off" value="' + esc(S.forecast) + '" data-bind="forecast" placeholder="0">'
       + '<p class="echo" data-echo="forecast">' + echoForecast() + '</p>'
       + '<button type="button" class="btn btn-quiet" data-act="skipforecast">ไม่ทราบ ข้ามข้อนี้</button>'
       + errBox() + bar('ถัดไป');
@@ -292,7 +291,7 @@
       + row('สินค้า', esc(S.item || '-'), 'item')
       + row('ขายได้', S.qty === '' ? 'ไม่ทราบ' : fmt(S.qty) + ' ' + esc(S.unit), 'qty')
       + row('ได้เงิน', S.money === '' ? 'ไม่ทราบ' : fmt(S.money) + ' บาท', 'money')
-      + row('คาดว่าเดือนหน้า', S.forecast === '' ? 'ไม่ทราบ' : fmt(S.forecast) + ' ' + esc(S.unit), 'forecast')
+      + row('คาดการณ์ ' + MONTHS_S[S.month % 12], S.forecast === '' ? 'ไม่ทราบ' : fmt(S.forecast) + ' ' + esc(S.unit), 'forecast')
       + row('ถึงเจ้าหน้าที่', noteValue() ? esc(noteValue()) : 'ไม่มี', 'note')
       + row('ผู้แจ้ง', esc(S.reporter), 'name')
       + '</dl>'
@@ -388,7 +387,6 @@
     if (a === 'allmonths') { S.showAllMonths = true; S.pickYear = S.year; return draw(); }
     if (a === 'itemother') { S.itemOther = true; if (itemOptions().indexOf(S.item) >= 0) S.item = ''; draw(); var i = document.getElementById('itx'); if (i) i.focus(); return; }
     if (a === 'skipqty') { S.qty = ''; return go(nextFrom('qty')); }
-    if (a === 'sameasnow') { S.forecast = S.qty; return go(nextFrom('forecast')); }
     if (a === 'skipforecast') { S.forecast = ''; return go(nextFrom('forecast')); }
     if (a === 'skipnote') { S.noteTags = []; S.noteText = ''; return go(nextFrom('note')); }
     if (t.dataset.tag) { var i2 = S.noteTags.indexOf(t.dataset.tag); if (i2 >= 0) S.noteTags.splice(i2, 1); else S.noteTags.push(t.dataset.tag); t.setAttribute('aria-pressed', i2 < 0); return; }
