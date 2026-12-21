@@ -261,9 +261,10 @@
 
   V.note = function () {
     return progress() + whoCard() + '<h1 class="q">มีอะไรอยากบอกเจ้าหน้าที่ไหม</h1>'
-      + tip('แตะเรื่องที่ตรงกับกลุ่มของท่าน เลือกได้หลายข้อ หรือพิมพ์เพิ่มเองด้านล่าง ถ้าไม่มี แตะ "ไม่มี ข้ามข้อนี้"')
+      + tip('ข้อนี้ไว้แจ้งปัญหาหรือเรื่องที่อยากให้เจ้าหน้าที่ช่วย ไม่บังคับตอบ แตะช่องสี่เหลี่ยมหน้าเรื่องที่ตรงกับกลุ่มของท่าน หรือพิมพ์เพิ่มเองด้านล่าง ถ้าไม่มี แตะ "ไม่มี ข้ามข้อนี้"')
+      + '<p class="lead"><strong>เลือกได้หลายข้อ</strong></p>'
       + '<div class="list">' + NOTE_TAGS.map(function (t) {
-        return '<button type="button" class="opt" data-tag="' + esc(t) + '" aria-pressed="' + (S.noteTags.indexOf(t) >= 0) + '"><span class="dot"></span><span>' + esc(t) + '</span></button>';
+        return '<button type="button" class="opt multi" data-tag="' + esc(t) + '" aria-pressed="' + (S.noteTags.indexOf(t) >= 0) + '"><span class="dot"></span><span>' + esc(t) + '</span></button>';
       }).join('') + '</div>'
       + '<label class="lbl" for="nt">เรื่องอื่น ๆ (พิมพ์เอง ไม่บังคับ)</label><textarea id="nt" class="field area" data-bind="noteText" rows="3" placeholder="เช่น เดือนนี้มีออเดอร์จากร้านในเมือง">' + esc(S.noteText) + '</textarea>'
       + '<button type="button" class="btn btn-quiet" data-act="skipnote">ไม่มี ข้ามข้อนี้</button>'
